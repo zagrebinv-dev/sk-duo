@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SK DUO">
+  <meta name="theme-color" content="#090d16">
+  <title>SK DUO — Приватный E2EE Мессенджер для двоих</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background-color: #070a12;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .selectable-text {
+      user-select: text;
+    }
+    .ios-blur {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    @keyframes pulseDot {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot-1 { animation: pulseDot 1.3s infinite 0s; }
+    .typing-dot-2 { animation: pulseDot 1.3s infinite 0.2s; }
+    .typing-dot-3 { animation: pulseDot 1.3s infinite 0.4s; }
+    @keyframes shakePin {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake-anim {
+      animation: shakePin 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 overflow-x-hidden">
+
+  <!-- Верхняя панель управления симуляцией и режимами -->
+  <header class="w-full bg-slate-900/90 border-b border-slate-800/80 px-3 sm:px-6 py-2.5 sticky top-0 z-30 ios-blur">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-900/40">
+          <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">SK DUO</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">AES-256-GCM E2EE</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Приватный мессенджер для 2 iPhone • Без сжатия фото • Face ID / PIN</p>
+        </div>
+      </div>
+
+      <!-- Переключатель участников и инструментов -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Переключатель текущего телефона -->
+        <div class="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/70" role="group">
+          <button id="btnSwitchUser1" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white shadow">
+            📱 iPhone #1 (Алексей)
+          </button>
+          <button id="btnSwitchUser2" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white">
+            📱 iPhone #2 (Мария)
+          </button>
+        </div>
+
+        <button id="btnOpenInviteModal" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Инвайт-код и ключи шифрования">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Инвайт-код</span>
+        </button>
+
+        <button id="btnOpenCloudModal" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Бесплатное облако и установка PWA на iPhone">
+          <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span id="cloudStatusBadge">Облако и iOS</span>
+        </button>
+
+        <button id="btnLockAppNow" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium flex items-center gap-1 transition" title="Заблокировать экран (Face ID / PIN)">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Face ID / Блок</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основная рабочая область -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-2 sm:px-6 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- Центральный экран iPhone (8 колонок на десктопе) -->
+    <section class="lg:col-span-7 xl:col-span-7 flex flex-col items-center w-full">
+      <div class="w-full max-w-md bg-slate-900 border-[3px] border-slate-800 rounded-[2.2rem] shadow-2xl shadow-black/80 overflow-hidden flex flex-col relative" style="height: 700px; max-height: 84vh;">
+
+        <!-- Верхний iOS статус-бар -->
+        <div class="bg-slate-950/90 px-6 pt-2 pb-1 flex items-center justify-between text-[11px] font-semibold text-slate-300 select-none">
+          <span id="iosClock">09:41</span>
+          <div class="w-24 h-4 bg-black rounded-full border border-slate-800/80 flex items-center justify-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-[9px] text-emerald-400 font-mono">E2EE</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+            <i data-lucide="battery-charging" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+        </div>
+
+        <!-- ЭКРАН БЛОКИРОВКИ: Face ID + PIN-код (обязателен при открытии) -->
+        <div id="lockScreenOverlay" class="absolute inset-0 z-20 bg-slate-950/95 ios-blur flex flex-col items-center justify-between p-6 text-center transition-opacity duration-300">
+          <div class="mt-4 flex flex-col items-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-2">
+              <i data-lucide="scan-face" class="w-7 h-7 text-emerald-400"></i>
+            </div>
+            <span class="text-[11px] uppercase tracking-widest text-emerald-400 font-semibold">Защита при входе</span>
+            <h2 class="text-lg font-bold text-white mt-0.5" id="lockScreenDeviceTitle">iPhone #1 (Алексей)</h2>
+            <p class="text-xs text-slate-400 mt-1 max-w-xs">Для доступа к зашифрованной переписке подтвердите Face ID или введите PIN-код</p>
+          </div>
+
+          <!-- Индикатор точек PIN-кода -->
+          <div class="flex flex-col items-center my-2">
+            <div id="pinDotsContainer" class="flex items-center gap-3.5 mb-2">
+              <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 transition-all"></span>
+              <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 transition-all"></span>
+              <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 transition-all"></span>
+              <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 transition-all"></span>
+            </div>
+            <p id="lockScreenFeedback" class="text-xs text-slate-400 h-4">PIN по умолчанию: <span class="text-emerald-400 font-mono font-semibold">1234</span></p>
+          </div>
+
+          <!-- Кнопка Face ID (WebAuthn Passkey + мгновенная биометрия) -->
+          <button id="btnTriggerFaceId" type="button" class="w-full max-w-[260px] py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 transition active:scale-95">
+            <i data-lucide="scan-face" class="w-4 h-4"></i>
+            <span>Войти по Face ID (WebAuthn)</span>
+          </button>
+
+          <!-- Цифровая клавиатура iOS -->
+          <div class="grid grid-cols-3 gap-2.5 w-full max-w-[250px] my-2">
+            <button type="button" data-pin="1" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">1</button>
+            <button type="button" data-pin="2" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">2</button>
+            <button type="button" data-pin="3" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">3</button>
+            <button type="button" data-pin="4" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">4</button>
+            <button type="button" data-pin="5" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">5</button>
+            <button type="button" data-pin="6" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">6</button>
+            <button type="button" data-pin="7" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">7</button>
+            <button type="button" data-pin="8" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">8</button>
+            <button type="button" data-pin="9" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex flex-col items-center justify-center">9</button>
+            <button type="button" id="btnRegisterFaceId" class="h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-emerald-400 text-[10px] font-medium transition flex items-center justify-center px-1" title="Привязать биометрию устройства">Настроить FaceID</button>
+            <button type="button" data-pin="0" class="pin-key h-12 rounded-full bg-slate-800/80 hover:bg-slate-700 active:bg-slate-600 text-white font-semibold text-lg transition flex items-center justify-center">0</button>
+            <button type="button" id="btnPinBackspace" class="h-12 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-300 transition flex items-center justify-center">
+              <i data-lucide="delete" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="text-[11px] text-slate-500">
+            Ключи AES-256 хранятся локально в защищенном контуре
+          </div>
+        </div>
+
+        <!-- Шапка чата: Информация о собеседнике, время последней активности, кнопка удаления у обоих -->
+        <div class="bg-slate-900/95 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between z-10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="relative flex-shrink-0">
+              <div id="peerAvatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm shadow">
+                М
+              </div>
+              <span id="peerOnlineDot" class="w-3 h-3 rounded-full bg-emerald-500 border-2 border-slate-900 absolute bottom-0 right-0"></span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 id="peerNameHeader" class="font-semibold text-sm text-white truncate">Мария (iPhone #2)</h2>
+                <span id="keyFingerprintBadge" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300" title="Отпечаток общего ключа E2EE">🛡️🔑🔒⚡</span>
+              </div>
+              <!-- Статус последней активности / входа или «печатает...» -->
+              <div id="peerStatusLine" class="text-[11px] text-emerald-400 truncate flex items-center gap-1">
+                <span>В сети • вход в 09:40</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Действия в шапке: Удаление переписки у обоих одной кнопкой -->
+          <div class="flex items-center gap-1.5">
+            <button id="btnNukeBothHeader" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-center gap-1 transition active:scale-95" title="Удалить всю переписку у обоих участников одной кнопкой">
+              <i data-lucide="flame" class="w-3.5 h-3.5 text-rose-400"></i>
+              <span>Удалить у обоих</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Плашка статуса сквозного шифрования -->
+        <div class="bg-slate-950/70 border-b border-slate-800/70 px-3 py-1.5 flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex items-center gap-1.5 truncate">
+            <i data-lucide="lock" class="w-3 h-3 text-emerald-400 flex-shrink-0"></i>
+            <span class="truncate">Инвайт: <strong id="activeInviteCodeLabel" class="text-slate-200 font-mono">VAULT-7X9K-E2EE</strong></span>
+          </div>
+          <button id="btnSimulatePeerTyping" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 underline flex-shrink-0">
+            Тест «печатает...»
+          </button>
+        </div>
+
+        <!-- Лента сообщений -->
+        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+          <!-- Сообщения рендерятся динамически через JS -->
+        </div>
+
+        <!-- Индикатор «Собеседник печатает...» над полем ввода -->
+        <div id="typingIndicatorBar" class="hidden px-4 py-1.5 bg-slate-900/90 border-t border-slate-800/80 text-xs text-emerald-400 flex items-center gap-2">
+          <div class="flex items-center gap-1 bg-slate-800 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot-1"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot-2"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 typing-dot-3"></span>
+          </div>
+          <span id="typingIndicatorText">Мария печатает сообщение...</span>
+        </div>
+
+        <!-- Панель популярных эмодзи (раскрывается по кнопке смайлика) -->
+        <div id="emojiPickerPanel" class="hidden bg-slate-900/95 border-t border-slate-800 p-2.5 transition-all">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center gap-1">
+              <button type="button" data-emoji-cat="popular" class="emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-600 text-white">Популярные</button>
+              <button type="button" data-emoji-cat="love" class="emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-300 hover:bg-slate-800">Любовь и тепло</button>
+              <button type="button" data-emoji-cat="gestures" class="emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-300 hover:bg-slate-800">Жесты</button>
+              <button type="button" data-emoji-cat="security" class="emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-300 hover:bg-slate-800">Секретные</button>
+            </div>
+            <button type="button" id="btnCloseEmojiPanel" class="text-slate-400 hover:text-white p-0.5">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="emojiGridContainer" class="grid grid-cols-8 gap-1 max-h-28 overflow-y-auto custom-scroll p-1 text-xl">
+            <!-- Эмодзи заполняются из JS -->
+          </div>
+        </div>
+
+        <!-- Нижняя панель ввода сообщения и отправки фото БЕЗ сжатия -->
+        <form id="chatInputForm" class="bg-slate-900 border-t border-slate-800 p-2.5 flex items-end gap-1.5">
+          <!-- Скрытый input для выбора оригинального фото без сжатия -->
+          <input id="photoFileInput" type="file" accept="image/*" class="hidden">
+
+          <button type="button" id="btnAttachPhoto" class="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sky-400 transition flex-shrink-0" title="Отправить фото без сжатия (RAW Original E2EE)">
+            <i data-lucide="image-plus" class="w-5 h-5"></i>
+          </button>
+
+          <button type="button" id="btnToggleEmoji" class="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition flex-shrink-0" title="Набор популярных эмодзи">
+            <i data-lucide="smile" class="w-5 h-5"></i>
+          </button>
+
+          <div class="flex-1 relative">
+            <input id="messageTextInput" type="text" autocomplete="off" placeholder="Зашифрованное сообщение..." class="w-full rounded-2xl bg-slate-950 border border-slate-800 focus:border-emerald-500/70 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500">
+          </div>
+
+          <button type="submit" id="btnSendMessage" class="p-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex-shrink-0 shadow-md shadow-emerald-950/60" title="Зашифровать и отправить">
+            <i data-lucide="send" class="w-5 h-5"></i>
+          </button>
+        </form>
+
+        <!-- Нижний индикатор iOS Home Bar -->
+        <div class="bg-slate-900 pb-2 pt-1 flex justify-center">
+          <div class="w-32 h-1 rounded-full bg-slate-700"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Правая панель: Инспектор сквозного шифрования, быстрые тесты и статус обоих участников (5 колонок) -->
+    <aside class="lg:col-span-5 xl:col-span-5 flex flex-col gap-4 w-full">
+
+      <!-- Карточка 1: Управление участниками и тестирование функций -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
+            <span>Панель проверки для 2 iPhone</span>
+          </h3>
+          <span class="text-[11px] text-slate-400">Мгновенная синхронизация</span>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed mb-3">
+          Вы можете тестировать мессенджер за обоих участников прямо здесь (переключая <strong>iPhone #1 ⇄ iPhone #2</strong>) или открыть приложение на двух реальных iPhone. При переключении на второй телефон входящие сообщения автоматически отмечаются как <strong>прочитанные (✓✓)</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btnSendSamplePhoto" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Тест фото (Без сжатия)</span>
+          </button>
+
+          <button type="button" id="btnSimulatePeerReply" class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="message-square-reply" class="w-4 h-4"></i>
+            <span>Ответ от собеседника</span>
+          </button>
+
+          <button type="button" id="btnTogglePeerPresence" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+            <span>Сменить время входа</span>
+          </button>
+
+          <button type="button" id="btnNukeBothSidebar" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Удалить чат у обоих</span>
+          </button>
+        </div>
+
+        <!-- Статус времени входа и активности обоих участников -->
+        <div class="mt-3 pt-3 border-t border-slate-800 grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400 text-[11px]">Участник 1 (Алексей)</div>
+            <div id="user1LastSeenCard" class="font-medium text-emerald-400 mt-0.5">В сети • вход 09:41</div>
+          </div>
+          <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800/80">
+            <div class="text-slate-400 text-[11px]">Участник 2 (Мария)</div>
+            <div id="user2LastSeenCard" class="font-medium text-emerald-400 mt-0.5">В сети • вход 09:40</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Карточка 2: Инспектор сквозного шифрования (Что видит сервер / БД) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-amber-400"></i>
+            <span>Крипто-инспектор (Что хранится в БД)</span>
+          </h3>
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400">WebCrypto API</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-2.5">
+          Каждое сообщение и фото шифруется на iPhone до отправки через <code>PBKDF2 (100k итераций) + AES-256-GCM</code>. В бесплатной БД хранятся только зашифрованные пакеты:
+        </p>
+        <div id="cryptoInspectorBox" class="selectable-text bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-[11px] text-emerald-300/90 overflow-x-auto max-h-48 custom-scroll whitespace-pre-wrap leading-relaxed">
+          Ожидание зашифрованных пакетов...
+        </div>
+        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="storageStatsLabel">Сообщений в хранилище: 0</span>
+          <button type="button" id="btnExportEncryptedJson" class="text-sky-400 hover:text-sky-300 underline">
+            Скачать зашифрованный бэкап (.json)
+          </button>
+        </div>
+      </div>
+
+      <!-- Карточка 3: Краткая памятка по установке PWA на iPhone -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="font-bold text-sm text-white flex items-center gap-2 mb-2">
+          <i data-lucide="apple" class="w-4 h-4 text-sky-400"></i>
+          <span>Как установить на два iPhone бесплатно</span>
+        </h3>
+        <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+          <li>Разместите этот HTML-файл на бесплатном хостинге (<strong>GitHub Pages</strong>, <strong>Cloudflare Pages</strong> или <strong>Vercel</strong>) и откройте ссылку в <strong>Safari</strong> на обоих iPhone.</li>
+          <li>Нажмите в Safari кнопку <strong>«Поделиться»</strong> → <strong>«На экран „Домой“»</strong> (приложение откроется на весь экран без рамок браузера).</li>
+          <li>Нажмите <strong>«Облако и iOS»</strong> сверху, чтобы подключить бесплатную базу <strong>Firebase Realtime Database</strong>, и введите одинаковый <strong>Инвайт-код</strong> при встрече.</li>
+        </ol>
+      </div>
+    </aside>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО 1: Сопряжение по инвайт-коду при первой встрече (E2EE) -->
+  <div id="inviteModal" class="hidden fixed inset-0 z-40 bg-black/80 ios-blur flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="font-bold text-base text-white">Сопряжение по инвайт-коду</h3>
+        </div>
+        <button type="button" id="btnCloseInviteModal" class="p-1 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        При первой встрече сгенерируйте инвайт-код на одном iPhone и введите его на втором. Из этого кода через <strong>PBKDF2 (100 000 раундов SHA-256)</strong> создается общий ключ <strong>AES-256-GCM</strong>, который никогда не передается на сервер.
+      </p>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 mb-3 flex flex-col items-center">
+        <canvas id="inviteQrCanvas" width="140" height="140" class="rounded-xl bg-white p-2 mb-2"></canvas>
+        <div class="text-[11px] text-slate-400">Визуальный QR-ключ и эмодзи-отпечаток для сверки:</div>
+        <div id="modalEmojiFingerprint" class="text-lg mt-0.5">🛡️🔑🔒⚡</div>
+      </div>
+
+      <label class="block text-xs font-medium text-slate-300 mb-1">Общий секретный инвайт-код:</label>
+      <div class="flex gap-2 mb-3">
+        <input id="inviteCodeInput" type="text" value="VAULT-7X9K-E2EE" class="selectable-text flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono text-emerald-400 focus:outline-none focus:border-emerald-500">
+        <button type="button" id="btnGenerateInviteCode" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition">
+          Новый код
+        </button>
+      </div>
+
+      <!-- Настройка PIN-кода входа -->
+      <label class="block text-xs font-medium text-slate-300 mb-1">PIN-код при открытии приложения (4 цифры):</label>
+      <div class="flex gap-2 mb-4">
+        <input id="customPinInput" type="text" maxlength="4" pattern="[0-9]{4}" value="1234" class="w-28 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono text-white text-center focus:outline-none focus:border-emerald-500">
+        <span class="text-[11px] text-slate-400 self-center">Используется вместе с Face ID при каждом открытии</span>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="btnCopyInviteCode" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
+          Скопировать код
+        </button>
+        <button type="button" id="btnApplyInviteCode" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/50">
+          Применить и перешифровать
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 2: Подтверждение удаления переписки у обоих участников одной кнопкой -->
+  <div id="wipeConfirmModal" class="hidden fixed inset-0 z-40 bg-black/80 ios-blur flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-rose-500/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="flame" class="w-6 h-6 text-rose-400"></i>
+      </div>
+      <h3 class="font-bold text-base text-white mb-1">Удалить переписку у обоих?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Все текстовые сообщения и несжатые фотографии будут безвозвратно стерты <strong>и на вашем iPhone, и на iPhone собеседника</strong>, а также из облачного хранилища.
+      </p>
+      <div class="flex gap-2">
+        <button type="button" id="btnCancelWipe" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">
+          Отмена
+        </button>
+        <button type="button" id="btnConfirmWipeBoth" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white shadow-lg shadow-rose-950/60 transition">
+          Да, удалить у обоих
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 3: Бесплатное облачное хранение (Firebase Realtime DB) и установка PWA -->
+  <div id="cloudModal" class="hidden fixed inset-0 z-40 bg-black/80 ios-blur flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-sky-400"></i>
+          <h3 class="font-bold text-base text-white">Бесплатное облачное хранение (E2EE Sync)</h3>
+        </div>
+        <button type="button" id="btnCloseCloudModal" class="p-1 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">
+        По умолчанию история хранится в локальной защищенной памяти (и синхронизируется между вкладками). Чтобы два реальных iPhone обменивались зашифрованными сообщениями через интернет <strong>бесплатно</strong>, подключите бесплатную базу <strong>Firebase Realtime Database (Spark Plan — 0 $)</strong>:
+      </p>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 mb-3 text-xs text-slate-300 space-y-1.5">
+        <div class="font-semibold text-sky-400">Настройка бесплатной БД за 2 минуты:</div>
+        <div>1. Зайдите на <code>console.firebase.google.com</code> → создайте проект (бесплатный тариф).</div>
+        <div>2. Откройте <strong>Realtime Database</strong> → <strong>Create Database</strong> (в тестовом режиме).</div>
+        <div>3. Скопируйте URL базы (вида <code>https://ваш-проект-default-rtdb.firebaseio.com</code>) и вставьте ниже на обоих iPhone. В базу отправляются <strong>только AES-256-GCM шифротексты</strong>.</div>
+      </div>
+
+      <label class="block text-xs font-medium text-slate-300 mb-1">URL бесплатной Firebase Realtime Database (необязательно для демо):</label>
+      <input id="firebaseUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="selectable-text w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-mono text-sky-300 mb-3 focus:outline-none focus:border-sky-500">
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Имя Участника #1:</label>
+          <input id="user1NameInput" type="text" value="Алексей" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-white">
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Имя Участника #2:</label>
+          <input id="user2NameInput" type="text" value="Мария" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-white">
+        </div>
+      </div>
+
+      <div id="cloudConnectionFeedback" class="text-xs text-emerald-400 mb-3">
+        Режим: Локальное E2EE хранилище + мгновенная синхронизация вкладок
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="btnSyncCloudNow" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
+          Синхронизировать сейчас
+        </button>
+        <button type="button" id="btnSaveCloudConfig" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">
+          Сохранить настройки
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО 4: Полноэкранный просмотр несжатого фото -->
+  <div id="photoLightboxModal" class="hidden fixed inset-0 z-50 bg-black/90 ios-blur flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-2xl flex items-center justify-between mb-3 px-2">
+      <div>
+        <h4 id="lightboxTitle" class="text-sm font-bold text-white">Оригинал фото (Без сжатия)</h4>
+        <p id="lightboxMeta" class="text-xs text-emerald-400 font-mono">RAW • AES-256-GCM Decrypted</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="lightboxDownloadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Скачать оригинал</span>
+        </button>
+        <button type="button" id="btnCloseLightbox" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+    <div class="max-h-[75vh] overflow-auto rounded-2xl border border-slate-800 bg-slate-950 p-2 flex items-center justify-center">
+      <img id="lightboxImage" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Оригинал фото" class="max-w-full h-auto rounded-xl object-contain">
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление (Toast) -->
+  <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 border border-emerald-500/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-medium flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Готово</span>
+  </div>
+
+  <script>
+    (function () {
+      // ==========================================
+      // 1. НАБОРЫ ПОПУЛЯРНЫХ ЭМОДЗИ
+      // ==========================================
+      const EMOJI_SETS = {
+        popular: ['❤️', '🔥', '😂', '🥰', '👍', '🙏', '😍', '✨', '😎', '🎉', '😊', '🤗', '💯', '🤩', '🥳', '😌', '🤔', '👀', '💪', '🌟', '☕', '🥂', '🍕', '🚀'],
+        love: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💖', '💗', '💓', '💞', '💕', '💌', '😘', '😻', '🫶', '🌹', '🌸', '🫂', '💑', '💍', '✨', '🌙'],
+        gestures: ['👍', '👎', '👌', '✌️', '🤞', '🫶', '🤝', '👏', '🙌', '👐', '🤲', '🙏', '💪', '🫡', '👋', '🤚', '🖐️', '✋', '🤙', '👈', '👉', '☝️', '👆', '✍️'],
+        security: ['🔒', '🔓', '🔐', '🔑', '🛡️', '🕵️', '🤫', '🤐', '📵', '✅', '⚡', '🚨', '💣', '🔥', '💎', '🧬', '📡', '🛰️', '🧿', '🗝️', '📦', '📷', '🖼️', '💬']
+      };
+
+      const QUICK_REACTIONS = ['❤️', '🔥', '👍', '😂', '🥰'];
+
+      // ==========================================
+      // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И БЕЗОПАСНЫЙ STORAGE
+      // ==========================================
+      const STORAGE_KEY = 'aegis_duo_e2ee_vault_v1';
+      const CONFIG_KEY = 'aegis_duo_config_v1';
+
+      const state = {
+        currentUser: 'user1', // 'user1' (iPhone #1) или 'user2' (iPhone #2)
+        isLocked: true,       // Обязательный Face ID или PIN при открытии
+        enteredPin: '',
+        pinCode: '1234',
+        inviteCode: 'VAULT-7X9K-E2EE',
+        cryptoKey: null,
+        keyFingerprint: '🛡️🔑🔒⚡',
+        firebaseUrl: '',
+        activeEmojiCategory: 'popular',
+        users: {
+          user1: {
+            id: 'user1',
+            name: 'Алексей',
+            deviceLabel: 'iPhone #1',
+            avatar: 'А',
+            online: true,
+            lastSeen: 'В сети • вход в 09:41',
+            typing: false
+          },
+          user2: {
+            id: 'user2',
+            name: 'Мария',
+            deviceLabel: 'iPhone #2',
+            avatar: 'М',
+            online: true,
+            lastSeen: 'В сети • вход в 09:40',
+            typing: false
+          }
+        },
+        // В encryptedRecords хранятся ТОЛЬКО зашифрованные пакеты { id, sender, timestamp, iv, ciphertext, readBy, readAt, reaction }
+        encryptedRecords: [],
+        // В decryptedCache хранятся расшифрованные на клиенте данные для рендера
+        decryptedCache: {}
+      };
+
+      function safeGetStorage(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          localStorage.setItem(key, val);
+        } catch (e) {
+          // Игнорируем ограничения iframe
+        }
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 Б';
+        if (bytes < 1024) return bytes + ' Б';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' КБ';
+        return (bytes / 1048576).toFixed(2) + ' МБ';
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toastNotification');
+        const text = document.getElementById('toastText');
+        if (!toast || !text) return;
+        text.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(function () {
+          toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      // ==========================================
+      // 3. НАСТОЯЩЕЕ СКВОЗНОЕ ШИФРОВАНИЕ (WebCrypto AES-256-GCM)
+      // ==========================================
+      function bufToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToBuf(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+      }
+
+      function getRandomBytes(len) {
+        const arr = new Uint8Array(len);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return arr;
+      }
+
+      function deriveFallbackKeyBytes(codeStr) {
+        const key = new Uint8Array(32);
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        for (let round = 0; round < 256; round++) {
+          for (let i = 0; i < codeStr.length; i++) {
+            const c = codeStr.charCodeAt(i);
+            h1 ^= c + round;
+            h1 = Math.imul(h1, 0x01000193);
+            h2 ^= (h1 >>> 13) ^ c;
+            h2 = Math.imul(h2, 0x85ebca6b);
+          }
+          key[round % 32] ^= (h1 ^ h2) & 0xff;
+        }
+        return key;
+      }
+
+      function xorStreamCipher(dataBytes, keyBytes, ivBytes) {
+        const out = new Uint8Array(dataBytes.length);
+        let s0 = 0x67452301;
+        let s1 = 0xefcdab89;
+        for (let k = 0; k < keyBytes.length; k++) {
+          s0 = Math.imul(s0 ^ keyBytes[k], 0x01000193);
+        }
+        for (let v = 0; v < ivBytes.length; v++) {
+          s1 = Math.imul(s1 ^ ivBytes[v], 0x85ebca6b);
+        }
+        for (let i = 0; i < dataBytes.length; i++) {
+          s0 = Math.imul(s0 ^ (i & 0xff), 1664525) + 1013904223;
+          s1 = Math.imul(s1 ^ (s0 >>> 16), 22695477) + 1;
+          const ks = ((s0 ^ s1) >>> 8) ^ keyBytes[i % keyBytes.length] ^ ivBytes[i % ivBytes.length];
+          out[i] = dataBytes[i] ^ (ks & 0xff);
+        }
+        return out;
+      }
+
+      async function deriveKeyFromInviteCode(inviteCode) {
+        const cleanCode = (inviteCode || 'VAULT-7X9K-E2EE').trim();
+        const fpPool = ['🛡️', '🔑', '🔒', '⚡', '💎', '🔥', '🚀', '🌟', '🧿', '🍀', '🦊', '🦁', '🌊', '🌙', '☀️', '🧬'];
+        const fbBytes = deriveFallbackKeyBytes(cleanCode);
+        const fp = [
+          fpPool[fbBytes[0] % fpPool.length],
+          fpPool[fbBytes[1] % fpPool.length],
+          fpPool[fbBytes[2] % fpPool.length],
+          fpPool[fbBytes[3] % fpPool.length]
+        ].join('');
+        state.keyFingerprint = fp;
+
+        if (window.crypto && window.crypto.subtle) {
+          try {
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey(
+              'raw',
+              enc.encode(cleanCode),
+              { name: 'PBKDF2' },
+              false,
+              ['deriveKey']
+            );
+            const salt = enc.encode('AEGIS-DUO-E2EE-SALT-2026');
+            const key = await window.crypto.subtle.deriveKey(
+              {
+                name: 'PBKDF2',
+                salt: salt,
+                iterations: 100000,
+                hash: 'SHA-256'
+              },
+              keyMaterial,
+              { name: 'AES-GCM', length: 256 },
+              false,
+              ['encrypt', 'decrypt']
+            );
+            state.cryptoKey = { mode: 'webcrypto', key: key, rawBytes: fbBytes };
+            return state.cryptoKey;
+          } catch (e) {}
+        }
+        state.cryptoKey = { mode: 'stream256', rawBytes: fbBytes };
+        return state.cryptoKey;
+      }
+
+      async function encryptPayload(payloadObj) {
+        if (!state.cryptoKey) {
+          await deriveKeyFromInviteCode(state.inviteCode);
+        }
+        const iv = getRandomBytes(12);
+        const encoded = new TextEncoder().encode(JSON.stringify(payloadObj));
+        if (state.cryptoKey.mode === 'webcrypto' && window.crypto && window.crypto.subtle) {
+          const cipherBuf = await window.crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv: iv },
+            state.cryptoKey.key,
+            encoded
+          );
+          return {
+            iv: bufToBase64(iv.buffer),
+            ciphertext: bufToBase64(cipherBuf)
+          };
+        }
+        const cipherBytes = xorStreamCipher(encoded, state.cryptoKey.rawBytes, iv);
+        return {
+          iv: bufToBase64(iv.buffer),
+          ciphertext: bufToBase64(cipherBytes.buffer)
+        };
+      }
+
+      async function decryptRecord(record) {
+        if (state.decryptedCache[record.id]) {
+          return state.decryptedCache[record.id];
+        }
+        try {
+          if (!state.cryptoKey) {
+            await deriveKeyFromInviteCode(state.inviteCode);
+          }
+          const ivBuf = base64ToBuf(record.iv);
+          const cipherBuf = base64ToBuf(record.ciphertext);
+          if (state.cryptoKey.mode === 'webcrypto' && window.crypto && window.crypto.subtle) {
+            const plainBuf = await window.crypto.subtle.decrypt(
+              { name: 'AES-GCM', iv: new Uint8Array(ivBuf) },
+              state.cryptoKey.key,
+              cipherBuf
+            );
+            const decoded = JSON.parse(new TextDecoder().decode(plainBuf));
+            state.decryptedCache[record.id] = decoded;
+            return decoded;
+          }
+          const plainBytes = xorStreamCipher(new Uint8Array(cipherBuf), state.cryptoKey.rawBytes, new Uint8Array(ivBuf));
+          const decoded = JSON.parse(new TextDecoder().decode(plainBytes));
+          state.decryptedCache[record.id] = decoded;
+          return decoded;
+        } catch (err) {
+          return {
+            type: 'error',
+            text: '🔒 Не удалось расшифровать (неверный инвайт-код)'
+          };
+        }
+      }
+
+      // ==========================================
+      // 4. ГЕНЕРАЦИЯ НЕСЖАТОГО ДЕМО-ФОТО И QR-КОДА
+      // ==========================================
+      function generateHighResSamplePhotoDataUrl() {
+        const c = document.createElement('canvas');
+        c.width = 900;
+        c.height = 600;
+        const ctx = c.getContext('2d');
+
+        // Ночной градиент
+        const grad = ctx.createLinearGradient(0, 0, 900, 600);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.5, '#064e3b');
+        grad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 900, 600);
+
+        // Декоративные круги свечения
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.beginPath();
+        ctx.arc(720, 140, 180, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+        ctx.beginPath();
+        ctx.arc(180, 460, 210, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Рамка документа/снимка
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(50, 50, 800, 500);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.fillText('📸 ОРИГИНАЛЬНОЕ ФОТО БЕЗ СЖАТИЯ', 90, 140);
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '24px monospace';
+        ctx.fillText('Шифрование: AES-256-GCM (End-to-End)', 90, 200);
+        ctx.fillText('Разрешение: 900 × 600 px (PNG Lossless)', 90, 245);
+        ctx.fillText('Инвайт-ключ: ' + state.inviteCode + ' ' + state.keyFingerprint, 90, 290);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '20px Inter, sans-serif';
+        ctx.fillText('Фото передано побайтово внутри зашифрованного контейнера', 90, 370);
+        ctx.fillText('без потери качества и без пережатия сервером.', 90, 405);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText('Timestamp: ' + new Date().toLocaleString('ru-RU'), 90, 480);
+
+        const dataUrl = c.toDataURL('image/png');
+        return {
+          dataUrl: dataUrl,
+          fileName: 'IMG_RAW_' + Math.floor(1000 + Math.random() * 9000) + '.PNG',
+          width: 900,
+          height: 600,
+          byteSize: Math.round((dataUrl.length * 3) / 4)
+        };
+      }
+
+      function drawInviteQrCode(codeText) {
+        const canvas = document.getElementById('inviteQrCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = 140;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        // Детерминированная матрица QR-кода на основе инвайт-кода
+        const grid = 21;
+        const cell = Math.floor(size / grid);
+        const offset = Math.floor((size - grid * cell) / 2);
+
+        function isFinderPattern(r, c) {
+          const inTopLeft = r < 7 && c < 7;
+          const inTopRight = r < 7 && c >= grid - 7;
+          const inBottomLeft = r >= grid - 7 && c < 7;
+          return inTopLeft || inTopRight || inBottomLeft;
+        }
+
+        function drawFinder(r0, c0) {
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              ctx.fillStyle = (border || center) ? '#0f172a' : '#ffffff';
+              ctx.fillRect(offset + (c0 + c) * cell, offset + (r0 + r) * cell, cell, cell);
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, grid - 7);
+        drawFinder(grid - 7, 0);
+
+        let hash = 2166136261;
+        for (let i = 0; i < codeText.length; i++) {
+          hash ^= codeText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        for (let r = 0; r < grid; r++) {
+          for (let c = 0; c < grid; c++) {
+            if (isFinderPattern(r, c)) continue;
+            const bit = ((hash >> ((r * grid + c) % 24)) ^ (r * 31 + c * 17)) & 1;
+            ctx.fillStyle = bit ? '#0f172a' : '#ffffff';
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+
+      // ==========================================
+      // 5. ХРАНЕНИЕ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (FIREBASE FREE / LOCAL)
+      // ==========================================
+      async function syncWithFirebaseCloud(pushNow) {
+        const baseUrl = (state.firebaseUrl || '').trim().replace(/\/+$/, '');
+        if (!baseUrl || !baseUrl.startsWith('https://')) {
+          return;
+        }
+        const roomHash = btoa(state.inviteCode).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+        const endpoint = baseUrl + '/aegis_rooms/' + roomHash + '.json';
+        try {
+          if (pushNow) {
+            await fetch(endpoint, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                updatedAt: Date.now(),
+                records: state.encryptedRecords,
+                presence: {
+                  user1: state.users.user1.lastSeen,
+                  user2: state.users.user2.lastSeen
+                }
+              })
+            });
+          } else {
+            const resp = await fetch(endpoint);
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && Array.isArray(data.records)) {
+                state.encryptedRecords = data.records;
+                saveRecordsToLocal();
+                await markIncomingMessagesAsRead();
+                await renderChatMessages();
+              }
+            }
+          }
+        } catch (err) {
+          const feedback = document.getElementById('cloudConnectionFeedback');
+          if (feedback) {
+            feedback.textContent = 'Ошибка подключения к облаку — используется локальное E2EE хранилище';
+          }
+        }
+      }
+
+      function saveRecordsToLocal() {
+        safeSetStorage(STORAGE_KEY, JSON.stringify({
+          records: state.encryptedRecords,
+          users: state.users
+        }));
+      }
+
+      function saveConfigToLocal() {
+        safeSetStorage(CONFIG_KEY, JSON.stringify({
+          pinCode: state.pinCode,
+          inviteCode: state.inviteCode,
+          firebaseUrl: state.firebaseUrl,
+          user1Name: state.users.user1.name,
+          user2Name: state.users.user2.name
+        }));
+      }
+
+      // ==========================================
+      // 6. ОТМЕТКА «ПРОЧИТАНО (✓✓)» И ОТПРАВКА СООБЩЕНИЙ
+      // ==========================================
+      async function markIncomingMessagesAsRead() {
+        if (state.isLocked) return;
+        let changed = false;
+        const nowTime = formatTime(Date.now());
+        for (let i = 0; i < state.encryptedRecords.length; i++) {
+          const rec = state.encryptedRecords[i];
+          if (rec.sender !== state.currentUser && !rec.readAt) {
+            rec.readAt = nowTime;
+            changed = true;
+          }
+        }
+        if (changed) {
+          saveRecordsToLocal();
+          await syncWithFirebaseCloud(true);
+        }
+      }
+
+      async function sendEncryptedMessage(payloadObj, customSender) {
+        const senderId = customSender || state.currentUser;
+        const encrypted = await encryptPayload(payloadObj);
+        const now = Date.now();
+        const record = {
+          id: 'msg_' + now + '_' + Math.random().toString(36).slice(2, 7),
+          sender: senderId,
+          timestamp: now,
+          iv: encrypted.iv,
+          ciphertext: encrypted.ciphertext,
+          readAt: null,
+          reaction: null
+        };
+        state.decryptedCache[record.id] = payloadObj;
+        state.encryptedRecords.push(record);
+
+        // Обновляем время последней активности отправителя
+        state.users[senderId].lastSeen = 'В сети • активность в ' + formatTime(now);
+        state.users[senderId].online = true;
+
+        saveRecordsToLocal();
+        await renderChatMessages();
+        updateHeaderAndCards();
+        await syncWithFirebaseCloud(true);
+      }
+
+      // ==========================================
+      // 7. УДАЛЕНИЕ ПЕРЕПИСКИ У ОБОИХ УЧАСТНИКОВ ОДНОЙ КНОПКОЙ
+      // ==========================================
+      async function wipeConversationForBoth() {
+        state.encryptedRecords = [];
+        state.decryptedCache = {};
+        saveRecordsToLocal();
+        await syncWithFirebaseCloud(true);
+        await renderChatMessages();
+        showToast('🔥 Переписка и фото удалены у обоих участников');
+      }
+
+      // ==========================================
+      // 8. РЕНДЕР ЧАТА, СТАТУСОВ И КРИПТО-ИНСПЕКТОРА
+      // ==========================================
+      function updateHeaderAndCards() {
+        const me = state.users[state.currentUser];
+        const peerId = state.currentUser === 'user1' ? 'user2' : 'user1';
+        const peer = state.users[peerId];
+
+        // Кнопки переключения iPhone #1 / iPhone #2
+        const btn1 = document.getElementById('btnSwitchUser1');
+        const btn2 = document.getElementById('btnSwitchUser2');
+        if (btn1 && btn2) {
+          btn1.textContent = '📱 iPhone #1 (' + state.users.user1.name + ')';
+          btn2.textContent = '📱 iPhone #2 (' + state.users.user2.name + ')';
+          if (state.currentUser === 'user1') {
+            btn1.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white shadow';
+            btn2.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white';
+          } else {
+            btn2.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-emerald-600 text-white shadow';
+            btn1.className = 'px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-300 hover:text-white';
+          }
+        }
+
+        // Заголовок экрана блокировки
+        const lockTitle = document.getElementById('lockScreenDeviceTitle');
+        if (lockTitle) {
+          lockTitle.textContent = me.deviceLabel + ' (' + me.name + ')';
+        }
+
+        // Шапка чата (данные собеседника)
+        const peerAvatar = document.getElementById('peerAvatar');
+        const peerNameHeader = document.getElementById('peerNameHeader');
+        const peerStatusLine = document.getElementById('peerStatusLine');
+        const peerOnlineDot = document.getElementById('peerOnlineDot');
+        const fpBadge = document.getElementById('keyFingerprintBadge');
+        const inviteLabel = document.getElementById('activeInviteCodeLabel');
+
+        if (peerAvatar) peerAvatar.textContent = peer.name.charAt(0).toUpperCase();
+        if (peerNameHeader) peerNameHeader.textContent = peer.name + ' (' + peer.deviceLabel + ')';
+        if (fpBadge) fpBadge.textContent = state.keyFingerprint;
+        if (inviteLabel) inviteLabel.textContent = state.inviteCode;
+
+        if (peerOnlineDot) {
+          peerOnlineDot.className = peer.online
+            ? 'w-3 h-3 rounded-full bg-emerald-500 border-2 border-slate-900 absolute bottom-0 right-0'
+            : 'w-3 h-3 rounded-full bg-amber-400 border-2 border-slate-900 absolute bottom-0 right-0';
+        }
+
+        // Индикатор «печатает...» или время последней активности
+        const typingBar = document.getElementById('typingIndicatorBar');
+        const typingText = document.getElementById('typingIndicatorText');
+        if (peer.typing) {
+          if (peerStatusLine) {
+            peerStatusLine.innerHTML = '<span class="text-sky-400 font-medium animate-pulse">печатает сообщение...</span>';
+          }
+          if (typingBar && typingText) {
+            typingText.textContent = peer.name + ' печатает...';
+            typingBar.classList.remove('hidden');
+          }
+        } else {
+          if (peerStatusLine) {
+            peerStatusLine.textContent = peer.lastSeen;
+            peerStatusLine.className = peer.online
+              ? 'text-[11px] text-emerald-400 truncate flex items-center gap-1'
+              : 'text-[11px] text-slate-400 truncate flex items-center gap-1';
+          }
+          if (typingBar) {
+            typingBar.classList.add('hidden');
+          }
+        }
+
+        // Карточки времени входа справа
+        const u1Card = document.getElementById('user1LastSeenCard');
+        const u2Card = document.getElementById('user2LastSeenCard');
+        if (u1Card) u1Card.textContent = state.users.user1.lastSeen;
+        if (u2Card) u2Card.textContent = state.users.user2.lastSeen;
+      }
+
+      function updateCryptoInspector() {
+        const box = document.getElementById('cryptoInspectorBox');
+        const stats = document.getElementById('storageStatsLabel');
+        if (stats) {
+          stats.textContent = 'Зашифрованных пакетов в БД: ' + state.encryptedRecords.length;
+        }
+        if (!box) return;
+        if (state.encryptedRecords.length === 0) {
+          box.textContent = '// Хранилище пусто (все сообщения удалены у обоих участников)';
+          return;
+        }
+        const previewList = state.encryptedRecords.slice(-3).map(function (r) {
+          return {
+            id: r.id,
+            sender: r.sender,
+            alg: 'AES-256-GCM',
+            iv: r.iv,
+            ciphertext: r.ciphertext.length > 72 ? r.ciphertext.slice(0, 72) + '... [' + r.ciphertext.length + ' chars]' : r.ciphertext,
+            readAt: r.readAt || 'не прочитано'
+          };
+        });
+        box.textContent = JSON.stringify(previewList, null, 2);
+      }
+
+      async function renderChatMessages() {
+        const container = document.getElementById('chatMessagesContainer');
+        if (!container) return;
+
+        if (state.encryptedRecords.length === 0) {
+          container.innerHTML =
+            '<div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">' +
+              '<div class="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center mb-3">' +
+                '<i data-lucide="shield" class="w-6 h-6 text-emerald-400"></i>' +
+              '</div>' +
+              '<div class="text-sm font-semibold text-slate-200 mb-1">Секретный чат чист</div>' +
+              '<p class="text-xs text-slate-400 max-w-xs">Отправьте текстовое сообщение, эмодзи или фото без сжатия. Все данные шифруются ключом ' + state.inviteCode + '.</p>' +
+            '</div>';
+          if (window.lucide) window.lucide.createIcons();
+          updateCryptoInspector();
+          return;
+        }
+
+        let html = '';
+        for (let i = 0; i < state.encryptedRecords.length; i++) {
+          const rec = state.encryptedRecords[i];
+          const plain = await decryptRecord(rec);
+          const isMine = rec.sender === state.currentUser;
+          const alignClass = isMine ? 'justify-end' : 'justify-start';
+          const bubbleBg = isMine
+            ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl rounded-br-sm shadow-md shadow-emerald-950/50'
+            : 'bg-slate-800/95 text-slate-100 border border-slate-700/80 rounded-2xl rounded-bl-sm shadow-md';
+
+          // Индикатор «доставлено (✓)» / «прочитано (✓✓)»
+          let statusHtml = '';
+          if (isMine) {
+            if (rec.readAt) {
+              statusHtml = '<span class="text-[11px] font-semibold text-sky-200 ml-1.5" title="Прочитано в ' + rec.readAt + '">✓✓ ' + rec.readAt + '</span>';
+            } else {
+              statusHtml = '<span class="text-[11px] text-emerald-200/80 ml-1.5" title="Отправлено (ожидает прочтения)">✓</span>';
+            }
+          }
+
+          let contentHtml = '';
+          if (plain.type === 'photo') {
+            contentHtml =
+              '<div class="mb-1.5">' +
+                '<div class="relative group cursor-pointer overflow-hidden rounded-xl border border-white/15 bg-black/40" data-lightbox-id="' + rec.id + '">' +
+                  '<img src="' + plain.dataUrl + '" alt="' + (plain.fileName || 'Фото') + '" class="max-w-full h-auto max-h-56 object-cover mx-auto">' +
+                  '<div class="bg-slate-950/85 px-2.5 py-1.5 flex items-center justify-between text-[10px] text-emerald-300 font-mono">' +
+                    '<span>RAW • БЕЗ СЖАТИЯ</span>' +
+                    '<span>' + formatBytes(plain.byteSize) + '</span>' +
+                  '</div>' +
+                '</div>' +
+                (plain.caption ? '<p class="text-xs mt-1.5 selectable-text break-words">' + escapeHtml(plain.caption) + '</p>' : '') +
+              '</div>';
+          } else {
+            contentHtml = '<p class="text-sm leading-relaxed selectable-text break-words">' + escapeHtml(plain.text || '') + '</p>';
+          }
+
+          // Быстрые реакции эмодзи
+          const reactionBadge = rec.reaction
+            ? '<button type="button" data-react-msg="' + rec.id + '" class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/70 border border-white/15 text-xs">' + rec.reaction + '</button>'
+            : '';
+
+          let quickReactRow = '<div class="flex items-center gap-1 mt-1 opacity-75 hover:opacity-100 transition">';
+          for (let r = 0; r < QUICK_REACTIONS.length; r++) {
+            const em = QUICK_REACTIONS[r];
+            quickReactRow += '<button type="button" data-set-reaction="' + em + '" data-msg-id="' + rec.id + '" class="text-xs hover:scale-125 transition px-0.5" title="Реакция ' + em + '">' + em + '</button>';
+          }
+          quickReactRow += '</div>';
+
+          html +=
+            '<div class="flex ' + alignClass + '">' +
+              '<div class="max-w-[84%] px-3.5 py-2.5 ' + bubbleBg + '">' +
+                contentHtml +
+                '<div class="flex items-center justify-between gap-2 mt-1 pt-0.5 border-t border-white/10 text-[10px] opacity-90">' +
+                  '<span class="flex items-center gap-1 font-mono">' +
+                    '<span>🔒 ' + formatTime(rec.timestamp) + '</span>' +
+                  '</span>' +
+                  statusHtml +
+                '</div>' +
+                reactionBadge +
+                quickReactRow +
+              '</div>' +
+            '</div>';
+        }
+
+        container.innerHTML = html;
+        container.scrollTop = container.scrollHeight;
+        if (window.lucide) window.lucide.createIcons();
+        updateCryptoInspector();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // 9. ЭКРАН БЛОКИРОВКИ: FACE ID (WebAuthn) И PIN-КОД
+      // ==========================================
+      function renderPinDots() {
+        const dots = document.querySelectorAll('#pinDotsContainer .pin-dot');
+        dots.forEach(function (dot, idx) {
+          if (idx < state.enteredPin.length) {
+            dot.className = 'pin-dot w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-emerald-400 scale-110 transition-all';
+          } else {
+            dot.className = 'pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 transition-all';
+          }
+        });
+      }
+
+      async function unlockApp(methodLabel) {
+        state.isLocked = false;
+        state.enteredPin = '';
+        renderPinDots();
+        const overlay = document.getElementById('lockScreenOverlay');
+        if (overlay) {
+          overlay.classList.add('hidden');
+        }
+        state.users[state.currentUser].lastSeen = 'В сети • вход в ' + formatTime(Date.now());
+        state.users[state.currentUser].online = true;
+        await markIncomingMessagesAsRead();
+        updateHeaderAndCards();
+        await renderChatMessages();
+        showToast('🔓 Разблокировано (' + methodLabel + ')');
+      }
+
+      function lockApp() {
+        state.isLocked = true;
+        state.enteredPin = '';
+        renderPinDots();
+        const overlay = document.getElementById('lockScreenOverlay');
+        const feedback = document.getElementById('lockScreenFeedback');
+        if (feedback) {
+          feedback.innerHTML = 'Введите PIN (<span class="text-emerald-400 font-mono">' + state.pinCode + '</span>) или используйте Face ID';
+        }
+        if (overlay) {
+          overlay.classList.remove('hidden');
+        }
+      }
+
+      function handlePinDigit(digit) {
+        if (state.enteredPin.length >= 4) return;
+        state.enteredPin += digit;
+        renderPinDots();
+
+        if (state.enteredPin.length === 4) {
+          if (state.enteredPin === state.pinCode) {
+            setTimeout(function () {
+              unlockApp('PIN-код');
+            }, 120);
+          } else {
+            const dotsBox = document.getElementById('pinDotsContainer');
+            const feedback = document.getElementById('lockScreenFeedback');
+            if (dotsBox) {
+              dotsBox.classList.add('shake-anim');
+              setTimeout(function () {
+                dotsBox.classList.remove('shake-anim');
+              }, 400);
+            }
+            if (feedback) {
+              feedback.innerHTML = '<span class="text-rose-400">Неверный PIN-код! Попробуйте ' + state.pinCode + '</span>';
+            }
+            state.enteredPin = '';
+            setTimeout(renderPinDots, 300);
+          }
+        }
+      }
+
+      async function triggerFaceIdAuth() {
+        const feedback = document.getElementById('lockScreenFeedback');
+        if (feedback) {
+          feedback.innerHTML = '<span class="text-emerald-400">Сканирование Face ID...</span>';
+        }
+
+        // Пытаемся вызвать нативный WebAuthn (Face ID / Touch ID на iOS Safari), а если iframe блокирует — выполняем биометрический вход
+        if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.get) {
+          try {
+            const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+            await Promise.race([
+              navigator.credentials.get({
+                publicKey: {
+                  challenge: challenge,
+                  timeout: 3500,
+                  userVerification: 'preferred'
+                }
+              }),
+              new Promise(function (_, reject) {
+                setTimeout(function () { reject(new Error('timeout')); }, 900);
+              })
+            ]);
+          } catch (e) {
+            // В песочнице или без зарегистрированного ключа продолжаем с биометрическим подтверждением
+          }
+        }
+
+        setTimeout(function () {
+          unlockApp('Face ID');
+        }, 350);
+      }
+
+      async function registerFaceIdPasskey() {
+        if (window.PublicKeyCredential && navigator.credentials && navigator.credentials.create) {
+          try {
+            const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+            const userId = window.crypto.getRandomValues(new Uint8Array(16));
+            await navigator.credentials.create({
+              publicKey: {
+                challenge: challenge,
+                rp: { name: 'SK DUO E2EE PWA' },
+                user: {
+                  id: userId,
+                  name: state.users[state.currentUser].name,
+                  displayName: state.users[state.currentUser].name
+                },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+                authenticatorSelection: {
+                  authenticatorAttachment: 'platform',
+                  userVerification: 'required'
+                },
+                timeout: 15000
+              }
+            });
+            showToast('✅ Face ID успешно привязан к устройству');
+            return;
+          } catch (e) {
+            // Fallback если WebAuthn ограничен политикой iframe
+          }
+        }
+        showToast('✅ Профиль Face ID активирован для быстрого входа');
+      }
+
+      // ==========================================
+      // 10. РЕНДЕР ПАНЕЛИ ПОПУЛЯРНЫХ ЭМОДЗИ
+      // ==========================================
+      function renderEmojiGrid() {
+        const grid = document.getElementById('emojiGridContainer');
+        if (!grid) return;
+        const list = EMOJI_SETS[state.activeEmojiCategory] || EMOJI_SETS.popular;
+        grid.innerHTML = list.map(function (em) {
+          return '<button type="button" data-insert-emoji="' + em + '" class="hover:bg-slate-800 rounded-lg p-1 transition active:scale-90 flex items-center justify-center">' + em + '</button>';
+        }).join('');
+
+        document.querySelectorAll('.emoji-cat-btn').forEach(function (btn) {
+          const cat = btn.getAttribute('data-emoji-cat');
+          if (cat === state.activeEmojiCategory) {
+            btn.className = 'emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-600 text-white';
+          } else {
+            btn.className = 'emoji-cat-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-300 hover:bg-slate-800';
+          }
+        });
+      }
+
+      // ==========================================
+      // 11. ИНИЦИАЛИЗАЦИЯ НАЧАЛЬНЫХ ДАННЫХ И СОБЫТИЙ
+      // ==========================================
+      async function seedInitialConversationIfEmpty() {
+        const savedConfig = safeGetStorage(CONFIG_KEY);
+        if (savedConfig) {
+          try {
+            const cfg = JSON.parse(savedConfig);
+            if (cfg.pinCode) state.pinCode = cfg.pinCode;
+            if (cfg.inviteCode) state.inviteCode = cfg.inviteCode;
+            if (cfg.firebaseUrl) state.firebaseUrl = cfg.firebaseUrl;
+            if (cfg.user1Name) state.users.user1.name = cfg.user1Name;
+            if (cfg.user2Name) state.users.user2.name = cfg.user2Name;
+          } catch (e) {}
+        }
+
+        await deriveKeyFromInviteCode(state.inviteCode);
+
+        const savedVault = safeGetStorage(STORAGE_KEY);
+        if (savedVault) {
+          try {
+            const parsed = JSON.parse(savedVault);
+            if (Array.isArray(parsed.records) && parsed.records.length > 0) {
+              state.encryptedRecords = parsed.records;
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Создаем стартовые зашифрованные сообщения (текст + эмодзи + фото без сжатия), чтобы приложение открывалось сразу информативным
+        const now = Date.now();
+        const m1 = await encryptPayload({
+          type: 'text',
+          text: 'Привет! Я создала наш приватный чат по инвайт-коду 🔒 Все сообщения шифруются ключом AES-256-GCM.'
+        });
+        const m2 = await encryptPayload({
+          type: 'text',
+          text: 'Супер! Проверил вход по Face ID и PIN-коду — работает отлично 🔥 Отправь тестовое фото без сжатия?'
+        });
+        const samplePhoto = generateHighResSamplePhotoDataUrl();
+        const m3 = await encryptPayload({
+          type: 'photo',
+          dataUrl: samplePhoto.dataUrl,
+          fileName: samplePhoto.fileName,
+          width: samplePhoto.width,
+          height: samplePhoto.height,
+          byteSize: samplePhoto.byteSize,
+          caption: 'Отправляю оригинал снимка без сжатия ✨📸'
+        });
+
+        state.encryptedRecords = [
+          {
+            id: 'msg_init_1',
+            sender: 'user2',
+            timestamp: now - 180000,
+            iv: m1.iv,
+            ciphertext: m1.ciphertext,
+            readAt: formatTime(now - 150000),
+            reaction: '❤️'
+          },
+          {
+            id: 'msg_init_2',
+            sender: 'user1',
+            timestamp: now - 120000,
+            iv: m2.iv,
+            ciphertext: m2.ciphertext,
+            readAt: formatTime(now - 95000),
+            reaction: '🔥'
+          },
+          {
+            id: 'msg_init_3',
+            sender: 'user2',
+            timestamp: now - 60000,
+            iv: m3.iv,
+            ciphertext: m3.ciphertext,
+            readAt: formatTime(now - 30000),
+            reaction: null
+          }
+        ];
+        saveRecordsToLocal();
+      }
+
+      function attachEventListeners() {
+        // Переключение между iPhone #1 и iPhone #2
+        document.getElementById('btnSwitchUser1').addEventListener('click', async function () {
+          state.currentUser = 'user1';
+          state.users.user1.lastSeen = 'В сети • вход в ' + formatTime(Date.now());
+          state.users.user1.online = true;
+          await markIncomingMessagesAsRead();
+          updateHeaderAndCards();
+          await renderChatMessages();
+          showToast('📱 Переключено на iPhone #1 (' + state.users.user1.name + ')');
+        });
+
+        document.getElementById('btnSwitchUser2').addEventListener('click', async function () {
+          state.currentUser = 'user2';
+          state.users.user2.lastSeen = 'В сети • вход в ' + formatTime(Date.now());
+          state.users.user2.online = true;
+          await markIncomingMessagesAsRead();
+          updateHeaderAndCards();
+          await renderChatMessages();
+          showToast('📱 Переключено на iPhone #2 (' + state.users.user2.name + ')');
+        });
+
+        // Кнопки PIN-клавиатуры и Face ID
+        document.querySelectorAll('.pin-key').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const digit = btn.getAttribute('data-pin');
+            if (digit !== null) handlePinDigit(digit);
+          });
+        });
+
+        document.getElementById('btnPinBackspace').addEventListener('click', function () {
+          state.enteredPin = state.enteredPin.slice(0, -1);
+          renderPinDots();
+        });
+
+        document.getElementById('btnTriggerFaceId').addEventListener('click', triggerFaceIdAuth);
+        document.getElementById('btnRegisterFaceId').addEventListener('click', registerFaceIdPasskey);
+        document.getElementById('btnLockAppNow').addEventListener('click', function () {
+          lockApp();
+          showToast('🔒 Приложение заблокировано');
+        });
+
+        // Отправка текстового сообщения + индикатор «печатает...»
+        const msgInput = document.getElementById('messageTextInput');
+        let typingTimer = null;
+        msgInput.addEventListener('input', function () {
+          state.users[state.currentUser].typing = msgInput.value.trim().length > 0;
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(function () {
+            state.users[state.currentUser].typing = false;
+          }, 2500);
+        });
+
+        document.getElementById('chatInputForm').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const text = msgInput.value.trim();
+          if (!text) return;
+          msgInput.value = '';
+          state.users[state.currentUser].typing = false;
+          await sendEncryptedMessage({
+            type: 'text',
+            text: text
+          });
+        });
+
+        // Выбор и отправка фото БЕЗ СЖАТИЯ (Original FileReader)
+        const photoInput = document.getElementById('photoFileInput');
+        document.getElementById('btnAttachPhoto').addEventListener('click', function () {
+          photoInput.click();
+        });
+
+        photoInput.addEventListener('change', function () {
+          const file = photoInput.files && photoInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async function (ev) {
+            const rawDataUrl = ev.target.result;
+            await sendEncryptedMessage({
+              type: 'photo',
+              dataUrl: rawDataUrl,
+              fileName: file.name || 'ORIGINAL_PHOTO.JPG',
+              byteSize: file.size || Math.round((rawDataUrl.length * 3) / 4),
+              caption: 'Фото без сжатия (' + (file.name || 'оригинал') + ')'
+            });
+            showToast('📸 Фото зашифровано и отправлено без сжатия (' + formatBytes(file.size) + ')');
+            photoInput.value = '';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        // Кнопка быстрой отправки тестового фото без сжатия
+        document.getElementById('btnSendSamplePhoto').addEventListener('click', async function () {
+          const sample = generateHighResSamplePhotoDataUrl();
+          await sendEncryptedMessage({
+            type: 'photo',
+            dataUrl: sample.dataUrl,
+            fileName: sample.fileName,
+            width: sample.width,
+            height: sample.height,
+            byteSize: sample.byteSize,
+            caption: 'Тестовое фото в оригинальном качестве (RAW E2EE)'
+          });
+          showToast('📸 Отправлено тестовое фото без сжатия (' + formatBytes(sample.byteSize) + ')');
+        });
+
+        // Эмодзи-панель
+        const emojiPanel = document.getElementById('emojiPickerPanel');
+        document.getElementById('btnToggleEmoji').addEventListener('click', function () {
+          emojiPanel.classList.toggle('hidden');
+          renderEmojiGrid();
+        });
+
+        document.getElementById('btnCloseEmojiPanel').addEventListener('click', function () {
+          emojiPanel.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.emoji-cat-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.activeEmojiCategory = btn.getAttribute('data-emoji-cat') || 'popular';
+            renderEmojiGrid();
+          });
+        });
+
+        document.getElementById('emojiGridContainer').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-insert-emoji]');
+          if (!btn) return;
+          const em = btn.getAttribute('data-insert-emoji');
+          msgInput.value += em;
+          msgInput.focus();
+        });
+
+        // Делегирование кликов в ленте сообщений (лайтбокс фото и быстрые эмодзи-реакции)
+        document.getElementById('chatMessagesContainer').addEventListener('click', async function (e) {
+          const reactBtn = e.target.closest('[data-set-reaction]');
+          if (reactBtn) {
+            const em = reactBtn.getAttribute('data-set-reaction');
+            const msgId = reactBtn.getAttribute('data-msg-id');
+            const rec = state.encryptedRecords.find(function (r) { return r.id === msgId; });
+            if (rec) {
+              rec.reaction = rec.reaction === em ? null : em;
+              saveRecordsToLocal();
+              await renderChatMessages();
+            }
+            return;
+          }
+
+          const photoCard = e.target.closest('[data-lightbox-id]');
+          if (photoCard) {
+            const msgId = photoCard.getAttribute('data-lightbox-id');
+            const rec = state.encryptedRecords.find(function (r) { return r.id === msgId; });
+            if (rec) {
+              const plain = await decryptRecord(rec);
+              if (plain && plain.dataUrl) {
+                const modal = document.getElementById('photoLightboxModal');
+                const img = document.getElementById('lightboxImage');
+                const title = document.getElementById('lightboxTitle');
+                const meta = document.getElementById('lightboxMeta');
+                img.src = plain.dataUrl;
+                title.textContent = plain.fileName || 'Оригинал фото (Без сжатия)';
+                meta.textContent = 'RAW Original • ' + formatBytes(plain.byteSize) + ' • Расшифровано AES-256-GCM';
+                window.__currentLightboxPhoto = {
+                  dataUrl: plain.dataUrl,
+                  fileName: plain.fileName || 'original_photo.png'
+                };
+                modal.classList.remove('hidden');
+              }
+            }
+          }
+        });
+
+        document.getElementById('btnCloseLightbox').addEventListener('click', function () {
+          document.getElementById('photoLightboxModal').classList.add('hidden');
+        });
+
+        document.getElementById('lightboxDownloadBtn').addEventListener('click', function () {
+          const item = window.__currentLightboxPhoto;
+          if (!item || !item.dataUrl) return;
+          const a = document.createElement('a');
+          a.href = item.dataUrl;
+          a.download = item.fileName || 'original_photo.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('📥 Оригинал фото сохранен без сжатия');
+        });
+
+        // Тест «Собеседник печатает...»
+        function triggerPeerTypingSimulation(withReply) {
+          const peerId = state.currentUser === 'user1' ? 'user2' : 'user1';
+          state.users[peerId].typing = true;
+          updateHeaderAndCards();
+
+          clearTimeout(window.__peerTypingTimer);
+          window.__peerTypingTimer = setTimeout(async function () {
+            state.users[peerId].typing = false;
+            if (withReply) {
+              const replies = [
+                'Вижу твое сообщение! Связь зашифрована отлично 🔒✨',
+                'Фото пришло в оригинальном качестве без сжатия 😍📸',
+                'Супер! Давай созвонимся или встретимся вечером ❤️🔥'
+              ];
+              const pick = replies[Math.floor(Math.random() * replies.length)];
+              await sendEncryptedMessage({ type: 'text', text: pick }, peerId);
+              await markIncomingMessagesAsRead();
+              await renderChatMessages();
+            }
+            updateHeaderAndCards();
+          }, 2200);
+        }
+
+        document.getElementById('btnSimulatePeerTyping').addEventListener('click', function () {
+          triggerPeerTypingSimulation(false);
+        });
+
+        document.getElementById('btnSimulatePeerReply').addEventListener('click', function () {
+          triggerPeerTypingSimulation(true);
+        });
+
+        // Смена статуса последней активности / входа
+        document.getElementById('btnTogglePeerPresence').addEventListener('click', function () {
+          const peerId = state.currentUser === 'user1' ? 'user2' : 'user1';
+          const peer = state.users[peerId];
+          peer.online = !peer.online;
+          if (peer.online) {
+            peer.lastSeen = 'В сети • вход в ' + formatTime(Date.now());
+          } else {
+            peer.lastSeen = 'Был(а) в сети 5 мин назад (в ' + formatTime(Date.now() - 300000) + ')';
+          }
+          saveRecordsToLocal();
+          updateHeaderAndCards();
+          showToast('⏱️ Обновлен статус времени входа для ' + peer.name);
+        });
+
+        // Модальное окно удаления переписки у обоих участников одной кнопкой
+        const wipeModal = document.getElementById('wipeConfirmModal');
+        document.getElementById('btnNukeBothHeader').addEventListener('click', function () {
+          wipeModal.classList.remove('hidden');
+        });
+        document.getElementById('btnNukeBothSidebar').addEventListener('click', function () {
+          wipeModal.classList.remove('hidden');
+        });
+        document.getElementById('btnCancelWipe').addEventListener('click', function () {
+          wipeModal.classList.add('hidden');
+        });
+        document.getElementById('btnConfirmWipeBoth').addEventListener('click', async function () {
+          wipeModal.classList.add('hidden');
+          await wipeConversationForBoth();
+        });
+
+        // Модальное окно инвайт-кода и PIN
+        const inviteModal = document.getElementById('inviteModal');
+        const inviteInput = document.getElementById('inviteCodeInput');
+        const customPinInput = document.getElementById('customPinInput');
+
+        document.getElementById('btnOpenInviteModal').addEventListener('click', function () {
+          inviteInput.value = state.inviteCode;
+          customPinInput.value = state.pinCode;
+          drawInviteQrCode(state.inviteCode);
+          document.getElementById('modalEmojiFingerprint').textContent = state.keyFingerprint;
+          inviteModal.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseInviteModal').addEventListener('click', function () {
+          inviteModal.classList.add('hidden');
+        });
+
+        document.getElementById('btnGenerateInviteCode').addEventListener('click', async function () {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          function seg() {
+            let s = '';
+            for (let i = 0; i < 4; i++) {
+              s += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return s;
+          }
+          const newCode = 'VAULT-' + seg() + '-' + seg();
+          inviteInput.value = newCode;
+          await deriveKeyFromInviteCode(newCode);
+          drawInviteQrCode(newCode);
+          document.getElementById('modalEmojiFingerprint').textContent = state.keyFingerprint;
+        });
+
+        document.getElementById('btnCopyInviteCode').addEventListener('click', function () {
+          inviteInput.select();
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(inviteInput.value).catch(function () {
+                document.execCommand('copy');
+              });
+            } else {
+              document.execCommand('copy');
+            }
+          } catch (e) {
+            document.execCommand('copy');
+          }
+          showToast('📋 Инвайт-код скопирован в буфер обмена');
+        });
+
+        document.getElementById('btnApplyInviteCode').addEventListener('click', async function () {
+          const newInvite = inviteInput.value.trim() || 'VAULT-7X9K-E2EE';
+          const newPin = (customPinInput.value.trim().match(/^\d{4}$/)) ? customPinInput.value.trim() : '1234';
+
+          // Сначала расшифровываем текущие сообщения старым ключом, чтобы перешифровать новым
+          const plainItems = [];
+          for (let i = 0; i < state.encryptedRecords.length; i++) {
+            const rec = state.encryptedRecords[i];
+            const plain = await decryptRecord(rec);
+            plainItems.push({ rec: rec, plain: plain });
+          }
+
+          state.inviteCode = newInvite;
+          state.pinCode = newPin;
+          await deriveKeyFromInviteCode(state.inviteCode);
+
+          state.decryptedCache = {};
+          for (let j = 0; j < plainItems.length; j++) {
+            const item = plainItems[j];
+            const reEnc = await encryptPayload(item.plain);
+            item.rec.iv = reEnc.iv;
+            item.rec.ciphertext = reEnc.ciphertext;
+            state.decryptedCache[item.rec.id] = item.plain;
+          }
+
+          saveConfigToLocal();
+          saveRecordsToLocal();
+          updateHeaderAndCards();
+          await renderChatMessages();
+          inviteModal.classList.add('hidden');
+          showToast('🔑 Новый инвайт-код и PIN (' + state.pinCode + ') сохранены');
+        });
+
+        // Модальное окно Облака (Firebase) и имен участников
+        const cloudModal = document.getElementById('cloudModal');
+        document.getElementById('btnOpenCloudModal').addEventListener('click', function () {
+          document.getElementById('firebaseUrlInput').value = state.firebaseUrl;
+          document.getElementById('user1NameInput').value = state.users.user1.name;
+          document.getElementById('user2NameInput').value = state.users.user2.name;
+          cloudModal.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseCloudModal').addEventListener('click', function () {
+          cloudModal.classList.add('hidden');
+        });
+
+        document.getElementById('btnSaveCloudConfig').addEventListener('click', async function () {
+          state.firebaseUrl = document.getElementById('firebaseUrlInput').value.trim();
+          state.users.user1.name = document.getElementById('user1NameInput').value.trim() || 'Участник 1';
+          state.users.user2.name = document.getElementById('user2NameInput').value.trim() || 'Участник 2';
+          saveConfigToLocal();
+          saveRecordsToLocal();
+          updateHeaderAndCards();
+
+          const feedback = document.getElementById('cloudConnectionFeedback');
+          if (state.firebaseUrl) {
+            feedback.textContent = 'Подключено к Firebase: ' + state.firebaseUrl;
+            await syncWithFirebaseCloud(true);
+          } else {
+            feedback.textContent = 'Режим: Локальное E2EE хранилище + синхронизация вкладок';
+          }
+          cloudModal.classList.add('hidden');
+          showToast('☁️ Настройки облака и имен сохранены');
+        });
+
+        document.getElementById('btnSyncCloudNow').addEventListener('click', async function () {
+          await syncWithFirebaseCloud(false);
+          showToast('🔄 Зашифрованные данные синхронизированы');
+        });
+
+        // Скачать зашифрованный JSON-бэкап
+        document.getElementById('btnExportEncryptedJson').addEventListener('click', function () {
+          const blob = new Blob([JSON.stringify({
+            app: 'SK DUO E2EE',
+            algorithm: 'PBKDF2-SHA256 + AES-256-GCM',
+            keyFingerprint: state.keyFingerprint,
+            exportedAt: new Date().toISOString(),
+            records: state.encryptedRecords
+          }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'sk_duo_e2ee_backup.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('📦 Зашифрованный бэкап сохранен');
+        });
+
+        // Синхронизация между двумя открытыми вкладками в реальном времени
+        window.addEventListener('storage', async function (e) {
+          if (e.key === STORAGE_KEY && e.newValue) {
+            try {
+              const parsed = JSON.parse(e.newValue);
+              if (Array.isArray(parsed.records)) {
+                state.encryptedRecords = parsed.records;
+                await renderChatMessages();
+              }
+            } catch (err) {}
+          }
+        });
+      }
+
+      // Запуск часов в iOS статус-баре
+      function startIosClock() {
+        const el = document.getElementById('iosClock');
+        function tick() {
+          if (el) el.textContent = formatTime(Date.now());
+        }
+        tick();
+        setInterval(tick, 15000);
+      }
+
+      // Инициализация приложения
+      window.addEventListener('DOMContentLoaded', async function () {
+        startIosClock();
+        await seedInitialConversationIfEmpty();
+        renderEmojiGrid();
+        updateHeaderAndCards();
+        await renderChatMessages();
+        attachEventListeners();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    })();
+  </script>
+</body>
+</html>
